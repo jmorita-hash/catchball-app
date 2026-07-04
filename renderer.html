@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CatchBall</title>
+<style>
+  :root {
+    --surface-0:#f5f4ef; --surface-1:#efeee7; --surface-2:#ffffff;
+    --border:rgba(0,0,0,0.12); --border-strong:rgba(0,0,0,0.22);
+    --text-primary:#1f1f1d; --text-secondary:#5f5e5a; --text-muted:#8a8980;
+    --text-accent:#185fa5; --bg-accent:#e6f1fb; --border-accent:#85b7eb;
+    --text-warning:#854f0b; --border-warning:#ef9f27;
+    --text-danger:#a32d2d; --border-danger:#f09595;
+    --text-success:#0f6e56; --bg-success:#e1f5ee; --border-success:#5dcaa5;
+    /* 経過時間の色（1時間ごとに変化）: 1h→黄, 2h→橙, 3h→赤, 4h+→濃赤 */
+    --h1-t:#9a7b12; --h1-b:#e6c34a;
+    --h2-t:#a5620f; --h2-b:#ef9f27;
+    --h3-t:#a32d2d; --h3-b:#f09595;
+    --h4-t:#8a1d5e; --h4-b:#d97ab3;
+    --radius:8px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-0:#1c1c1a; --surface-1:#26262a; --surface-2:#2e2e30;
+      --border:rgba(255,255,255,0.14); --border-strong:rgba(255,255,255,0.26);
+      --text-primary:#f0efe8; --text-secondary:#b4b2a9; --text-muted:#888780;
+      --text-accent:#85b7eb; --bg-accent:#0c447c; --border-accent:#378add;
+      --text-warning:#fac775; --border-warning:#ba7517;
+      --text-danger:#f09595; --border-danger:#a32d2d;
+      --text-success:#5dcaa5; --bg-success:#085041; --border-success:#0f6e56;
+      --h1-t:#e6c34a; --h1-b:#8a6b12;
+      --h2-t:#fac775; --h2-b:#a5620f;
+      --h3-t:#f09595; --h3-b:#a32d2d;
+      --h4-t:#e88fc0; --h4-b:#8a1d5e;
+    }
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:12px; font-family:var(--font);
+    background:var(--surface-0); color:var(--text-primary);
+    font-size:14px; -webkit-user-select:none; user-select:none;
+  }
+  input {
+    font-family:var(--font); font-size:14px; height:36px; padding:0 10px;
+    border:0.5px solid var(--border-strong); border-radius:var(--radius);
+    background:var(--surface-2); color:var(--text-primary); outline:none;
+    -webkit-user-select:text; user-select:text;
+  }
+  input:focus { box-shadow:0 0 0 2px var(--bg-accent); }
+  button { font-family:var(--font); cursor:pointer; border-radius:var(--radius); }
+  .topbtn {
+    height:38px; padding:0 12px; border:0.5px solid var(--border-strong);
+    background:var(--surface-2); color:var(--text-primary); font-size:13px;
+  }
+  .topbtn:active { transform:scale(0.97); }
+  .filt {
+    font-size:13px; padding:4px 11px; border:0.5px solid var(--border);
+    background:transparent; color:var(--text-primary);
+  }
+  .filt:disabled { opacity:0.4; cursor:default; }
+  select#tone {
+    font-family:var(--font); font-size:12px; height:26px; padding:0 6px;
+    border:0.5px solid var(--border); border-radius:var(--radius);
+    background:var(--surface-2); color:var(--text-primary); outline:none;
+  }
+  /* 右上の「常に最前面」トグルスイッチ（〇左=OFF / 〇右=ON）*/
+  .switch {
+    position:relative; width:38px; height:22px; padding:0; border:none;
+    border-radius:11px; background:var(--surface-1);
+    border:0.5px solid var(--border-strong); transition:background 0.15s;
+    flex-shrink:0;
+  }
+  .switch .knob {
+    position:absolute; top:2px; left:2px; width:16px; height:16px;
+    border-radius:50%; background:var(--text-muted);
+    transition:transform 0.15s, background 0.15s;
+  }
+  .switch.on { background:var(--bg-accent); border-color:var(--border-accent); }
+  .switch.on .knob { transform:translateX(16px); background:var(--text-accent); }
+  /* ポップアップ（褒め／労いメッセージ）玉やん付き・左下から */
+  #toast {
+    position:fixed; left:12px; bottom:14px;
+    display:flex; align-items:center; gap:9px;
+    max-width:calc(100% - 24px); padding:9px 14px 9px 9px; border-radius:14px;
+    background:var(--bg-accent); color:var(--text-accent);
+    border:0.5px solid var(--border-accent);
+    font-size:13px; font-weight:500; line-height:1.45;
+    box-shadow:0 6px 20px rgba(0,0,0,0.20);
+    opacity:0; transform:translateY(14px); pointer-events:none;
+    transition:opacity 0.28s ease, transform 0.28s ease;
+    z-index:100;
+  }
+  #toast.show { opacity:1; transform:translateY(0); }
+  #toast .tama { width:34px; height:34px; flex-shrink:0; }
+  /* 催促文パネル（玉やん付き・左下から）*/
+  #panel {
+    position:fixed; left:12px; bottom:14px;
+    display:flex; align-items:flex-start; gap:10px;
+    width:calc(100% - 24px); padding:11px; border-radius:16px;
+    background:var(--surface-2); color:var(--text-primary);
+    border:0.5px solid var(--border-strong);
+    box-shadow:0 8px 26px rgba(0,0,0,0.28);
+    opacity:0; transform:translateY(16px); pointer-events:none;
+    transition:opacity 0.28s ease, transform 0.28s ease;
+    z-index:110;
+  }
+  #panel.show { opacity:1; transform:translateY(0); pointer-events:auto; }
+  #panel .tama { width:46px; height:46px; flex-shrink:0; margin-top:2px; }
+  .panel-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; }
+  .panel-head { font-size:12px; color:var(--text-secondary); }
+  .tones { display:flex; gap:5px; }
+  .tones button {
+    flex:1; font-size:12px; padding:5px 4px; border-radius:8px;
+    border:0.5px solid var(--border); background:transparent; color:var(--text-primary);
+  }
+  .tones button.on { background:var(--bg-accent); color:var(--text-accent); border-color:var(--border-accent); font-weight:600; }
+  .panel-text {
+    font-size:12.5px; line-height:1.65; white-space:pre-line;
+    background:var(--surface-1); border:0.5px solid var(--border);
+    border-radius:10px; padding:9px 11px; color:var(--text-primary);
+    -webkit-user-select:text; user-select:text; max-height:150px; overflow:auto;
+  }
+  .panel-actions { display:flex; gap:6px; }
+  #panel-copy {
+    flex:1; font-size:13px; padding:7px; border-radius:9px;
+    border:none; background:var(--text-accent); color:var(--surface-2); font-weight:600;
+  }
+  #panel-close {
+    font-size:13px; padding:7px 12px; border-radius:9px;
+    border:0.5px solid var(--border-strong); background:var(--surface-1); color:var(--text-primary);
+  }
+  /* 設定パネル */
+  #settings-panel {
+    position:fixed; left:12px; bottom:14px;
+    width:calc(100% - 24px); padding:12px; border-radius:16px;
+    background:var(--surface-2); color:var(--text-primary);
+    border:0.5px solid var(--border-strong);
+    box-shadow:0 8px 26px rgba(0,0,0,0.28);
+    max-height:calc(100vh - 34px); overflow-y:auto;
+    opacity:0; transform:translateY(16px); pointer-events:none;
+    transition:opacity 0.28s ease, transform 0.28s ease;
+    z-index:120;
+  }
+  #settings-panel.show { opacity:1; transform:translateY(0); pointer-events:auto; }
+  .set-head { font-size:13px; font-weight:600; margin-bottom:10px; }
+  .set-row { margin-bottom:12px; }
+  .set-label { font-size:12px; color:var(--text-secondary); margin-bottom:6px; }
+  .ball-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .ball-grid button {
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    padding:7px 4px; font-size:11px; border-radius:10px;
+    border:0.5px solid var(--border); background:var(--surface-1); color:var(--text-primary);
+  }
+  .ball-grid button.on { border-color:var(--border-accent); background:var(--bg-accent); color:var(--text-accent); font-weight:600; }
+  .ball-grid img { width:30px; height:30px; }
+  .set-inline { display:flex; align-items:center; justify-content:space-between; }
+  #settings-close {
+    width:100%; font-size:13px; padding:8px; border-radius:9px;
+    border:0.5px solid var(--border-strong); background:var(--surface-1); color:var(--text-primary);
+  }
+  #tmpl-text {
+    width:100%; font-family:var(--font); font-size:12px; line-height:1.55;
+    padding:8px; border-radius:9px; border:0.5px solid var(--border-strong);
+    background:var(--surface-1); color:var(--text-primary); resize:vertical;
+    -webkit-user-select:text; user-select:text; box-sizing:border-box;
+  }
+  #tmpl-reset {
+    font-size:12px; padding:5px 10px; border-radius:8px;
+    border:0.5px solid var(--border); background:var(--surface-1); color:var(--text-secondary);
+  }
+  .tmpl-hint { font-size:10.5px; color:var(--text-muted); margin:5px 0; }
+  /* 右下の小さな歯車ボタン */
+  #gear {
+    position:fixed; right:12px; bottom:12px;
+    width:30px; height:30px; padding:0; z-index:90;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:50%; border:0.5px solid var(--border);
+    background:var(--surface-2); color:var(--text-muted);
+    box-shadow:0 2px 8px rgba(0,0,0,0.14); opacity:0.85;
+  }
+  #gear:hover { opacity:1; color:var(--text-secondary); }
+  #gear svg { width:17px; height:17px; display:block; }
+  /* アプリ内マニュアル（全画面オーバーレイ）*/
+  #manual { position:fixed; inset:0; z-index:200; background:var(--surface-0); display:none; flex-direction:column; }
+  #manual.show { display:flex; }
+  .manual-head {
+    display:flex; align-items:center; gap:10px; flex-shrink:0;
+    padding:12px 14px; border-bottom:0.5px solid var(--border); background:var(--surface-0);
+  }
+  .manual-head .tama { width:38px; height:38px; flex-shrink:0; }
+  .manual-title { font-size:15px; font-weight:700; }
+  .manual-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  #manual-close {
+    margin-left:auto; width:30px; height:30px; flex-shrink:0; padding:0;
+    border:0.5px solid var(--border); border-radius:50%;
+    background:var(--surface-2); color:var(--text-secondary); font-size:14px;
+  }
+  .manual-body { flex:1; overflow-y:auto; padding:14px 16px 24px; font-size:13px; line-height:1.7; }
+  .manual-body h3 {
+    font-size:13.5px; margin:18px 0 6px; padding-bottom:4px;
+    border-bottom:0.5px solid var(--border);
+  }
+  .manual-body h3:first-child { margin-top:0; }
+  .manual-body ul { margin:0 0 6px; padding-left:18px; }
+  .manual-body li { margin:4px 0; }
+  .manual-body .k {
+    display:inline-block; padding:0 6px; border-radius:5px; font-size:11px; line-height:18px;
+    background:var(--surface-2); border:0.5px solid var(--border-strong); color:var(--text-secondary);
+  }
+  .manual-body .em { color:var(--text-accent); font-weight:600; }
+  .manual-body .lead { color:var(--text-secondary); margin:0 0 4px; }
+  #manual-open {
+    width:100%; margin-top:2px; font-size:13px; padding:8px; border-radius:9px;
+    border:0.5px solid var(--border-strong); background:var(--surface-1); color:var(--text-primary);
+  }
+</style>
+</head>
+<body>
+  <div style="display:flex; flex-direction:column; gap:10px;">
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input id="inp" type="text" placeholder="誰に何を？（例：田中さんに見積り確認）" style="flex:1;" />
+      <button id="pin" class="switch" role="switch" title="常に最前面 ON/OFF" style="flex-shrink:0;"><span class="knob"></span></button>
+    </div>
+
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button class="filt" data-f="all">すべて</button>
+      <button class="filt" data-f="waiting">相手</button>
+      <button class="filt" data-f="mine">自分</button>
+      <button id="undo" class="filt" title="消したタスクを元に戻す" style="margin-left:auto;" disabled>↩</button>
+      <button id="compact" class="filt" title="簡略表示">▤</button>
+    </div>
+    <div id="count" style="font-size:12px; color:var(--text-muted);"></div>
+
+    <div id="list" style="display:flex; flex-direction:column; gap:7px;"></div>
+    <div id="empty" style="display:none; text-align:center; color:var(--text-muted); padding:1.5rem 0;">ボールは全部さばけとるで！✓</div>
+  </div>
+
+  <div id="toast">
+    <img class="tama" src="icon.png" alt="玉やん" />
+    <span id="toast-msg"></span>
+  </div>
+
+  <div id="panel">
+    <img class="tama" src="icon.png" alt="玉やん" />
+    <div class="panel-body">
+      <div class="panel-head">玉やん：これ送っとき〜</div>
+      <div class="tones">
+        <button data-tone="soft">やんわり</button>
+        <button data-tone="normal">標準</button>
+        <button data-tone="rush">ちょい急ぎ</button>
+      </div>
+      <div id="panel-text" class="panel-text"></div>
+      <div class="panel-actions">
+        <button id="panel-copy">コピーする</button>
+        <button id="panel-close">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="manual">
+    <div class="manual-head">
+      <img class="tama" src="ball-default.png" alt="玉やん" />
+      <div>
+        <div class="manual-title">CatchBall 使い方マニュアル</div>
+        <div class="manual-sub">玉やんと一緒に、当日のボールをさばこか！</div>
+      </div>
+      <button id="manual-close" title="閉じる">✕</button>
+    </div>
+    <div class="manual-body">
+      <p class="lead">おっけぇぇぇい！CatchBallへようこそやで。LINEやメールで飛び交う「投げたボール・持ってるボール」を、当日中にサクッとさばくためのアプリや。相手待ちか自分の番かを切り替えて、経過時間で色つけて、催促文もワンタップ。難しいことないから、玉やんについて来てや！</p>
+
+      <h3>まずはタスクを放り込も</h3>
+      <ul>
+        <li><span class="em">追加</span>：上の入力欄に「誰に何を」書いて <span class="k">Enter</span> や。追加したては「相手（待ち）」からスタートやで。</li>
+        <li><span class="em">書き直し</span>：タイトルを<span class="em">1回ポチッ</span>で編集できる。<span class="k">Enter</span>／✓で保存、<span class="k">Esc</span>でやめる。直したら日時も新しなるで。</li>
+        <li><span class="em">完了</span>：片付いたら右の <span class="k">✓</span> でポイッや。</li>
+        <li><span class="em">元に戻す</span>：間違って消してもうても大丈夫。<span class="k">↩</span> 押したら新しい順に生き返るで。</li>
+      </ul>
+
+      <h3>相手 ⇄ 自分の切替</h3>
+      <ul>
+        <li>左端の丸ボタン（<span class="k">相手</span>／<span class="k">自分</span>）押したら、ボールの持ち主が入れ替わるで。</li>
+        <li>切り替えたら<span class="em">経過時間と色はリセット</span>。新しい番の始まりやからな。</li>
+      </ul>
+
+      <h3>並び順のルール</h3>
+      <ul>
+        <li>基本は<span class="em">経過時間順</span>や。時間経ってる（古い）やつが上に来るで。</li>
+        <li>カテゴリ変えても<span class="em">その場では順番動かへん</span>ようにしとる。バタつかんようにな。<span class="em">10分</span>経ったら経過時間順に整列するで。</li>
+        <li>「明日に回す」やつは<span class="em">一番下</span>に沈めとくわ。</li>
+      </ul>
+
+      <h3>経過時間で色が変わるで（相手待ち）</h3>
+      <ul>
+        <li><span class="em">30分</span>で黄 → <span class="em">1時間</span>で橙 → <span class="em">2時間</span>で赤 → <span class="em">4時間</span>で濃い赤や。</li>
+        <li>放っといた相手待ちほど赤なるから、「そろそろ催促どきちゃう？」の目安にしてや。</li>
+      </ul>
+
+      <h3>今日やらんやつは「明日」へ</h3>
+      <ul>
+        <li>急がんタスクは <span class="k">今日</span> ボタン押したら <span class="k">明日</span> に切替や。当日中は<span class="em">薄グレーで一番下</span>、もう上がってこーへん。</li>
+        <li>もっかい押したら今日に戻る。<span class="em">日付が変わったら勝手に元通り</span>になるから、ほっといてOKやで。</li>
+      </ul>
+
+      <h3>催促文は玉やんに任しとき</h3>
+      <ul>
+        <li>相手待ちの <span class="k">催促</span> ボタン押したら、左下から玉やんがひょっこり出てくるで。</li>
+        <li><span class="em">やんわり／標準／ちょい急ぎ</span>をワンクリックで切り替えて、文面を見比べられる。</li>
+        <li><span class="k">コピーする</span> 押したらクリップボードに入るから、LINEに貼るだけ。1文ずつ改行しといたから読みやすいで。</li>
+        <li>文面はタスク名から用件を勝手に拾って「〜の件」に整えとく。気に入らんかったら<span class="em">設定でテンプレ自体いじれる</span>で（<span class="k">{件}</span> が用件に化ける）。</li>
+      </ul>
+
+      <h3>絞り込み・表示</h3>
+      <ul>
+        <li><span class="k">すべて</span>／<span class="k">相手</span>／<span class="k">自分</span> で表示を絞れるで。</li>
+        <li><span class="k">▤</span> 押したら簡略表示。経過時間とか日時を省いてスッキリや。</li>
+      </ul>
+
+      <h3>常駐と呼び出し</h3>
+      <ul>
+        <li>右上のスイッチで<span class="em">常に最前面</span>のON/OFF。最初はONにしとるで。</li>
+        <li><span class="em">×で閉じても終わらへん</span>、トレイに隠れて待機や。ちゃんと終わりたいときはトレイ右クリック→「終了」か、上のメニュー「ファイル→終了」でな。</li>
+        <li>どこで作業しててもホットキー <span class="k">Ctrl+Shift+Space</span>（ぶつかるときは <span class="k">Ctrl+Alt+C</span>）で、パッと最前面＋入力欄にカーソル。思いついた瞬間に放り込めるで。</li>
+        <li>相手待ちを3時間放っといたら、OS通知で「催促どきやで！」って教えたる（1タスク1回な）。</li>
+      </ul>
+
+      <h3>設定（右下の歯車）</h3>
+      <ul>
+        <li><span class="em">玉やんのボール</span>：デフォルト／野球／サッカー／バレー／バスケ／テニスの6種から選べるで。</li>
+        <li><span class="em">上部メニューバーの表示</span>：いらんかったら消せる。</li>
+        <li><span class="em">PC起動時に自動で常駐</span>：ONにしたらPCつけた時に勝手に待機しとくで。</li>
+        <li><span class="em">催促テンプレの編集</span>：自分の言い回しに変えられる。</li>
+      </ul>
+
+      <h3>玉やんについて</h3>
+      <ul>
+        <li>相棒の玉やんや。起動したときとか、タスク片付けたとき、全部さばけたときに、関西弁で労って褒めたるで。</li>
+        <li>見た目はネコ×ボール。設定で球種変えたら、トレイもタスクバーも全部いっしょに変わるからな。</li>
+        <li>ほな、今日もぼちぼちいこか！</li>
+      </ul>
+    </div>
+  </div>
+
+  <button id="gear" title="設定">
+    <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+  </button>
+
+  <div id="settings-panel">
+    <div class="set-head">設定</div>
+    <div class="set-row">
+      <div class="set-label">玉やんのボール</div>
+      <div class="ball-grid" id="ball-grid">
+        <button data-ball="default"><img src="ball-default.png" alt="" /><span>デフォルト</span></button>
+        <button data-ball="baseball"><img src="ball-baseball.png" alt="" /><span>野球</span></button>
+        <button data-ball="soccer"><img src="ball-soccer.png" alt="" /><span>サッカー</span></button>
+        <button data-ball="volleyball"><img src="ball-volleyball.png" alt="" /><span>バレー</span></button>
+        <button data-ball="basketball"><img src="ball-basketball.png" alt="" /><span>バスケ</span></button>
+        <button data-ball="tennis"><img src="ball-tennis.png" alt="" /><span>テニス</span></button>
+      </div>
+    </div>
+    <div class="set-row set-inline">
+      <div class="set-label" style="margin:0;">上部メニューバーを表示</div>
+      <button id="menu-toggle" class="switch" role="switch" title="メニューバー表示 ON/OFF"><span class="knob"></span></button>
+    </div>
+    <div class="set-row set-inline">
+      <div class="set-label" style="margin:0;">PC起動時に自動で常駐する</div>
+      <button id="login-toggle" class="switch" role="switch" title="自動起動 ON/OFF"><span class="knob"></span></button>
+    </div>
+    <div class="set-row">
+      <div class="set-label">催促文テンプレ</div>
+      <div class="tones" id="tmpl-tones">
+        <button data-tone="soft">やんわり</button>
+        <button data-tone="normal">標準</button>
+        <button data-tone="rush">ちょい急ぎ</button>
+      </div>
+      <div class="tmpl-hint">「{件}」の部分が用件（例：面談日程の件）に置き換わるで</div>
+      <textarea id="tmpl-text" rows="6"></textarea>
+      <div style="margin-top:6px;"><button id="tmpl-reset">初期文に戻す</button></div>
+    </div>
+    <div class="set-row"><button id="manual-open">使い方マニュアルを見る</button></div>
+    <button id="settings-close">閉じる</button>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

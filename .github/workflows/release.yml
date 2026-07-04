@@ -1,0 +1,41 @@
+name: Build & Release
+
+# バージョンタグ（v1.2.3 など）を push したら走る
+on:
+  push:
+    tags:
+      - 'v*'
+
+# GITHUB_TOKEN に Releases への書き込みを許可
+permissions:
+  contents: write
+
+jobs:
+  release:
+    strategy:
+      # GitHub Release 作成の競合を避けるため 1 台ずつ順番に
+      max-parallel: 1
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      # macOS では .dmg（＋updater用 .zip）、Windows では NSIS .exe を
+      # 現在のOS向けにビルドし、GitHub Releases へ公開する
+      - name: Build and publish
+        run: npm run dist -- --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 署名はしない（macの自動署名探索をオフに）
+          CSC_IDENTITY_AUTO_DISCOVERY: false
