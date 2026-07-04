@@ -7,21 +7,29 @@
 Var DesktopCheckbox
 Var CreateDesktopState
 
+; 既定は「作成する(1)」。万一ページが出なくてもデフォルトでショートカットが作られる
+!macro customInit
+  StrCpy $CreateDesktopState 1
+!macroend
+
 ; ディレクトリ選択の後に、追加オプションのページを挟む
 !macro customPageAfterChangeDir
   Page custom desktopShortcutPageCreate desktopShortcutPageLeave
 !macroend
 
 Function desktopShortcutPageCreate
-  !insertmacro MUI_HEADER_TEXT "追加オプション" "ショートカットの作成"
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 10u 100% 12u "デスクトップにショートカットを作成する"
+  ${NSD_CreateLabel} 0 0 100% 24u "インストールする内容を選べます。"
+  Pop $1
+  ${NSD_CreateCheckbox} 0 30u 100% 14u "デスクトップにショートカットを作成する"
   Pop $DesktopCheckbox
-  ${NSD_Check} $DesktopCheckbox   ; デフォルトでチェックON
+  ${If} $CreateDesktopState == 1
+    ${NSD_Check} $DesktopCheckbox
+  ${EndIf}
   nsDialogs::Show
 FunctionEnd
 
