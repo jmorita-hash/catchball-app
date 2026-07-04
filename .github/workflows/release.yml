@@ -13,6 +13,8 @@ permissions:
 jobs:
   release:
     strategy:
+      # 片方が失敗しても、もう片方は最後までビルドする
+      fail-fast: false
       # GitHub Release 作成の競合を避けるため 1 台ずつ順番に
       max-parallel: 1
       matrix:
