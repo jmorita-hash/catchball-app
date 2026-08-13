@@ -184,7 +184,7 @@
     let step = 0;
     for (let i = 0; i < th.length; i++) if (m >= th[i]) step = i + 1;
     if (step === 0) return null;
-    return { c: '--h' + step + '-t', b: '--h' + step + '-b' };
+    return { c: '--h' + step + '-t', b: '--h' + step + '-b', bg: '--h' + step + '-bg' };
   }
   // 「明日に回す」：今日の終わりまで下げておく。日付が変われば自動で通常に戻る
   function endOfToday() { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); }
@@ -223,10 +223,11 @@
       const h = deferred ? null : heat(t.since, t.waiting);
       const row = document.createElement('div');
       const pad = compact ? '0.4rem 0.6rem' : '0.6rem 0.8rem';
-      const bord = h ? 'var(' + h.b + ')' : 'var(--border)';
-      row.style.cssText = 'display:flex; align-items:center; gap:9px; background:var(--surface-2); border:0.5px solid ' + bord + '; border-radius:10px; padding:' + pad + (deferred ? '; opacity:0.5;' : ';');
+      const bg = h ? 'var(' + h.bg + ')' : 'var(--surface-2)';
+      const bord = h ? 'transparent' : 'var(--border)';
+      row.style.cssText = 'display:flex; align-items:center; gap:9px; background:' + bg + '; border:0.5px solid ' + bord + '; border-radius:14px; padding:' + pad + '; box-shadow:0 1px 2px rgba(0,0,0,0.04)' + (deferred ? '; opacity:0.5;' : ';');
 
-      const ballBtn = '<button class="ball" title="ボール切替" style="flex-shrink:0; padding:3px 9px; border-radius:20px; border:0.5px solid ' + (t.waiting ? 'var(--border-accent)' : 'var(--border-strong)') + '; background:' + (t.waiting ? 'var(--bg-accent)' : 'var(--surface-1)') + '; color:' + (t.waiting ? 'var(--text-accent)' : 'var(--text-secondary)') + '; font-size:11px; white-space:nowrap;">' +
+      const ballBtn = '<button class="ball" title="ボール切替" style="flex-shrink:0; padding:4px 11px; border-radius:999px; border:none; background:' + (t.waiting ? (h ? 'var(--surface-2)' : 'var(--bg-accent)') : 'var(--surface-1)') + '; color:' + (t.waiting ? 'var(--text-accent)' : 'var(--text-secondary)') + '; font-size:11px; font-weight:500; white-space:nowrap;">' +
         (t.waiting ? '相手' : '自分') + '</button>';
 
       if (editingId === t.id) {
@@ -289,15 +290,16 @@
       list.appendChild(row);
     });
 
-    $('#empty').style.display = vis.length ? 'none' : 'block';
+    $('#empty').style.display = vis.length ? 'none' : 'flex';
     const w = tasks.filter(t => t.waiting).length, m = tasks.filter(t => !t.waiting).length;
     $('#count').textContent = '相手 ' + w + ' ・ 自分 ' + m;
 
     document.querySelectorAll('.filt').forEach(b => {
       if (!b.dataset.f) return;
       const on = b.dataset.f === filter;
-      b.style.background = on ? 'var(--surface-1)' : 'transparent';
-      b.style.borderColor = on ? 'var(--border-strong)' : 'var(--border)';
+      b.style.background = on ? 'var(--bg-accent)' : 'transparent';
+      b.style.color = on ? 'var(--text-accent)' : 'var(--text-primary)';
+      b.style.borderColor = on ? 'transparent' : 'var(--border)';
       b.style.fontWeight = on ? '500' : '400';
     });
 

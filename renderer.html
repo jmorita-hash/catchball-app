@@ -6,34 +6,34 @@
 <title>CatchBall</title>
 <style>
   :root {
-    --surface-0:#f5f4ef; --surface-1:#efeee7; --surface-2:#ffffff;
-    --border:rgba(0,0,0,0.12); --border-strong:rgba(0,0,0,0.22);
-    --text-primary:#1f1f1d; --text-secondary:#5f5e5a; --text-muted:#8a8980;
-    --text-accent:#185fa5; --bg-accent:#e6f1fb; --border-accent:#85b7eb;
+    --surface-0:#f7f6f3; --surface-1:#efeee9; --surface-2:#ffffff;
+    --border:rgba(0,0,0,0.08); --border-strong:rgba(0,0,0,0.16);
+    --text-primary:#33322e; --text-secondary:#6b6a63; --text-muted:#9b9a92;
+    --text-accent:#4a52c4; --bg-accent:#eceefb; --border-accent:#c2c6f2;
     --text-warning:#854f0b; --border-warning:#ef9f27;
     --text-danger:#a32d2d; --border-danger:#f09595;
     --text-success:#0f6e56; --bg-success:#e1f5ee; --border-success:#5dcaa5;
-    /* 経過時間の色（1時間ごとに変化）: 1h→黄, 2h→橙, 3h→赤, 4h+→濃赤 */
-    --h1-t:#9a7b12; --h1-b:#e6c34a;
-    --h2-t:#a5620f; --h2-b:#ef9f27;
-    --h3-t:#a32d2d; --h3-b:#f09595;
-    --h4-t:#8a1d5e; --h4-b:#d97ab3;
-    --radius:8px;
+    /* 経過時間の色: 30分→黄, 1h→橙, 2h→赤, 4h→濃赤（-bg は行の背景色）*/
+    --h1-t:#7d6410; --h1-b:#e6c34a; --h1-bg:#f6dd85;
+    --h2-t:#8a500b; --h2-b:#ef9f27; --h2-bg:#f7c489;
+    --h3-t:#932121; --h3-b:#f09595; --h3-bg:#f4aaa6;
+    --h4-t:#7a1852; --h4-b:#d97ab3; --h4-bg:#ec9ecb;
+    --radius:12px;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --surface-0:#1c1c1a; --surface-1:#26262a; --surface-2:#2e2e30;
-      --border:rgba(255,255,255,0.14); --border-strong:rgba(255,255,255,0.26);
-      --text-primary:#f0efe8; --text-secondary:#b4b2a9; --text-muted:#888780;
-      --text-accent:#85b7eb; --bg-accent:#0c447c; --border-accent:#378add;
+      --surface-0:#1a1a20; --surface-1:#232330; --surface-2:#2a2a36;
+      --border:rgba(255,255,255,0.10); --border-strong:rgba(255,255,255,0.20);
+      --text-primary:#eeedf2; --text-secondary:#a9a8b4; --text-muted:#7c7b88;
+      --text-accent:#a6acf5; --bg-accent:#2e2f52; --border-accent:#4a4d86;
       --text-warning:#fac775; --border-warning:#ba7517;
       --text-danger:#f09595; --border-danger:#a32d2d;
       --text-success:#5dcaa5; --bg-success:#085041; --border-success:#0f6e56;
-      --h1-t:#e6c34a; --h1-b:#8a6b12;
-      --h2-t:#fac775; --h2-b:#a5620f;
-      --h3-t:#f09595; --h3-b:#a32d2d;
-      --h4-t:#e88fc0; --h4-b:#8a1d5e;
+      --h1-t:#f0d05a; --h1-b:#8a6b12; --h1-bg:#5c4d18;
+      --h2-t:#fac775; --h2-b:#a5620f; --h2-bg:#5f3f14;
+      --h3-t:#f4a5a5; --h3-b:#a32d2d; --h3-bg:#5e2323;
+      --h4-t:#ee9cc9; --h4-b:#8a1d5e; --h4-bg:#54213c;
     }
   }
   * { box-sizing:border-box; }
@@ -43,12 +43,13 @@
     font-size:14px; -webkit-user-select:none; user-select:none;
   }
   input {
-    font-family:var(--font); font-size:14px; height:36px; padding:0 10px;
-    border:0.5px solid var(--border-strong); border-radius:var(--radius);
+    font-family:var(--font); font-size:14px; height:38px; padding:0 13px;
+    border:0.5px solid var(--border); border-radius:var(--radius);
     background:var(--surface-2); color:var(--text-primary); outline:none;
+    box-shadow:0 1px 2px rgba(0,0,0,0.03);
     -webkit-user-select:text; user-select:text;
   }
-  input:focus { box-shadow:0 0 0 2px var(--bg-accent); }
+  input:focus { border-color:var(--border-accent); box-shadow:0 0 0 3px var(--bg-accent); }
   button { font-family:var(--font); cursor:pointer; border-radius:var(--radius); }
   .topbtn {
     height:38px; padding:0 12px; border:0.5px solid var(--border-strong);
@@ -56,8 +57,9 @@
   }
   .topbtn:active { transform:scale(0.97); }
   .filt {
-    font-size:13px; padding:4px 11px; border:0.5px solid var(--border);
-    background:transparent; color:var(--text-primary);
+    font-size:13px; padding:5px 13px; border:0.5px solid var(--border);
+    border-radius:999px; background:transparent; color:var(--text-primary);
+    transition:background 0.12s, color 0.12s;
   }
   .filt:disabled { opacity:0.4; cursor:default; }
   select#tone {
@@ -235,7 +237,10 @@
     <div id="count" style="font-size:12px; color:var(--text-muted);"></div>
 
     <div id="list" style="display:flex; flex-direction:column; gap:7px;"></div>
-    <div id="empty" style="display:none; text-align:center; color:var(--text-muted); padding:1.5rem 0;">ボールは全部さばけとるで！✓</div>
+    <div id="empty" style="display:none; align-items:center; justify-content:center; gap:8px; color:var(--text-muted); padding:1.5rem 0;">
+      <img class="tama" src="ball-default.png" alt="玉やん" style="width:28px; height:28px; flex-shrink:0;" />
+      <span>ボールは全部さばけとるで！</span>
+    </div>
   </div>
 
   <div id="toast">
@@ -280,6 +285,13 @@
         <li><span class="em">元に戻す</span>：間違って消してもうても大丈夫。<span class="k">↩</span> 押したら新しい順に生き返るで。</li>
       </ul>
 
+      <h3>声で入力したいとき</h3>
+      <ul>
+        <li><b>Windows</b>：入力欄をクリックして <span class="k">Windows</span> ＋ <span class="k">H</span> → 音声入力が立ち上がる。しゃべった内容がそのまま入力欄に入るで。</li>
+        <li><b>Mac</b>：入力欄をクリックして <span class="k">fn</span> を2回押す（音声入力／ディクテーション）。初回は設定でオンにするか聞かれることがある。</li>
+        <li>手が離せんときとか、サッと放り込みたいときに便利や。追加の準備は要らん、OS標準の機能や。</li>
+      </ul>
+
       <h3>相手 ⇄ 自分の切替</h3>
       <ul>
         <li>左端の丸ボタン（<span class="k">相手</span>／<span class="k">自分</span>）押したら、ボールの持ち主が入れ替わるで。</li>
@@ -322,8 +334,13 @@
       <h3>常駐と呼び出し</h3>
       <ul>
         <li>右上のスイッチで<span class="em">常に最前面</span>のON/OFF。最初はONにしとるで。</li>
-        <li><span class="em">×で閉じても終わらへん</span>、トレイに隠れて待機や。ちゃんと終わりたいときはトレイ右クリック→「終了」か、上のメニュー「ファイル→終了」でな。</li>
-        <li>どこで作業しててもホットキー <span class="k">Ctrl+Shift+Space</span>（ぶつかるときは <span class="k">Ctrl+Alt+C</span>）で、パッと最前面＋入力欄にカーソル。思いついた瞬間に放り込めるで。</li>
+        <li><span class="em">×で閉じても終わらへん</span>、トレイ（Macはメニューバー）に隠れて待機や。</li>
+        <li><span class="em">呼び出しホットキー</span>（どこで作業してても最前面＋入力にカーソル）：
+          <br><b>Windows</b>：<span class="k">Ctrl+Shift+Space</span>（ぶつかるときは <span class="k">Ctrl+Alt+C</span>）
+          <br><b>Mac</b>：<span class="k">⌘+Shift+Space</span>（ぶつかるときは <span class="k">⌘+Option+C</span>）</li>
+        <li><span class="em">完全に終了する</span>とき：
+          <br><b>Windows</b>：トレイアイコンを右クリック→「終了」、または上のメニュー「ファイル→終了」
+          <br><b>Mac</b>：メニューバーの玉やんをクリック→「終了」、または <span class="k">⌘+Q</span></li>
         <li>相手待ちを3時間放っといたら、OS通知で「催促どきやで！」って教えたる（1タスク1回な）。</li>
       </ul>
 

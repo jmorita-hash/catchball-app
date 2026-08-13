@@ -226,20 +226,28 @@ function createTray() {
   tray.on('double-click', () => showWindow());
 }
 
-app.whenReady().then(() => {
-  settings = loadSettings();
-  buildMenu();
-  createWindow();
-  registerHotkey();
-  createTray();
-  if (!settings.menuBar) win.setMenuBarVisibility(false); // 保存設定に合わせてメニューバー表示
-  applyLoginItem(settings.autoLaunch);                    // 自動起動設定をOSへ同期
-  setupUpdater();                                         // 自動アップデート開始
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    else showWindow();
+// ---- 多重起動を防止（常に1つだけ）----
+// ロックが取れない＝既に起動中 → この2個目は即終了し、既存ウィンドウを前面に出す
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => showWindow());
+
+  app.whenReady().then(() => {
+    settings = loadSettings();
+    buildMenu();
+    createWindow();
+    registerHotkey();
+    createTray();
+    if (!settings.menuBar) win.setMenuBarVisibility(false); // 保存設定に合わせてメニューバー表示
+    applyLoginItem(settings.autoLaunch);                    // 自動起動設定をOSへ同期
+    setupUpdater();                                         // 自動アップデート開始
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      else showWindow();
+    });
   });
-});
+}
 
 // トレイ常駐するので、ウィンドウを閉じても終了しない（終了は明示操作のときだけ）
 app.on('window-all-closed', () => {
